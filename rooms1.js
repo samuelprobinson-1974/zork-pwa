@@ -2,7 +2,8 @@
  * "New Zork Map.jpg" (original size 3856 x 2348). Positions are converted to
  * fractions at load time so any resized copy of the map works.
  */
-window.ZORK_MAP = {
+window.ZORK_ROOMS = window.ZORK_ROOMS || {};
+window.ZORK_ROOMS[1] = {
   srcWidth: 3856,
   srcHeight: 2348,
   rooms: {

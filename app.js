@@ -2,6 +2,18 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
 
+  /* ======================= Game selection ======================= */
+  const GAME_KEY = 'zork-game';
+  const GAMES = {
+    1: { file: 'zork1.z3', title: 'Zork I' },
+    2: { file: 'zork2.z3', title: 'Zork II' },
+    3: { file: 'zork3.z3', title: 'Zork III' },
+  };
+  let GAME = parseInt(localStorage.getItem(GAME_KEY), 10);
+  if (!GAMES[GAME]) GAME = 1;
+  const MAP = (window.ZORK_ROOMS || {})[GAME] || { srcWidth: 3856, srcHeight: 2348, rooms: {} };
+  document.title = GAMES[GAME].title;
+
   /* ======================= CRT output ======================= */
   const out = $('out'), screen = $('screen'), cursor = $('cursor');
   const statusRoom = $('status-room'), statusScore = $('status-score');
@@ -76,21 +88,86 @@
     zoomAt(dir > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, p.x, p.y, true);
     if (M.follow && M.pos) centerOn(M.pos.x, M.pos.y, true);
   }
+  /* ---- beacon travel: follow the hand-drawn path between rooms ---- */
+  const ROUTES = (window.ZORK_ROUTES || {})[GAME] || {};
+  const TRAVEL_SPEED = 150;   // map-image pixels per second (image is 2400 px wide)
+  const TRAVEL_MIN = 0.8, TRAVEL_MAX = 5;   // seconds
+  const JUMP_SRC_PX = 1100;   // further than this with no drawn route = magic movement: fade and reappear
+  let anim = null;
+  function toImg(p) { return [p[0] / MAP.srcWidth * img.naturalWidth, p[1] / MAP.srcHeight * img.naturalHeight]; }
+  function routeBetween(a, b) {
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    const r = ROUTES[key];
+    if (!r) return null;
+    const pts = r.map(toImg);
+    return a < b ? pts : pts.reverse();
+  }
+  function placeBeacon(x, y) { beacon.style.left = x + 'px'; beacon.style.top = y + 'px'; }
+  function finishAnim() {
+    if (!anim) return;
+    const end = anim.pts[anim.pts.length - 1];
+    cancelAnimationFrame(anim.raf);
+    anim = null;
+    placeBeacon(end[0], end[1]);
+  }
+  function startAnim(pts) {
+    const seg = [], total = pts.reduce((acc, p, i) => {
+      if (!i) return 0;
+      const d = Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      seg.push(d); return acc + d;
+    }, 0);
+    const dur = Math.min(TRAVEL_MAX, Math.max(TRAVEL_MIN, total / TRAVEL_SPEED)) * 1000;
+    const t0 = performance.now();
+    anim = { pts, seg, total, dur, t0, raf: 0 };
+    const tick = (now) => {
+      if (!anim) return;
+      let t = Math.min(1, (now - t0) / dur);
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
+      let s = e * total, i = 0;
+      while (i < seg.length - 1 && s > seg[i]) { s -= seg[i]; i++; }
+      const a = pts[i], b = pts[i + 1], f = seg[i] ? s / seg[i] : 1;
+      const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+      placeBeacon(x, y);
+      if (M.follow) centerOn(x, y, false);
+      if (t < 1) anim.raf = requestAnimationFrame(tick); else anim = null;
+    };
+    anim.raf = requestAnimationFrame(tick);
+  }
+  function teleport(x, y) {
+    beacon.classList.add('jump');
+    setTimeout(() => {
+      placeBeacon(x, y);
+      beacon.classList.remove('jump');
+      if (M.follow) centerOn(x, y, true);
+    }, 260);
+  }
   function setRoom(objNum, name) {
-    const r = window.ZORK_MAP.rooms[objNum];
+    const r = MAP.rooms[objNum];
     mapRoom.textContent = name || '—';
-    if (!r) { M.pos = null; beacon.hidden = true; return; }
-    const x = r[0] / window.ZORK_MAP.srcWidth * img.naturalWidth;
-    const y = r[1] / window.ZORK_MAP.srcHeight * img.naturalHeight;
-    const first = !M.pos;
-    const moved = first || M.pos.x !== x || M.pos.y !== y;
+    // rooms that are not drawn on the map (most of Zork II and III): hide the beacon
+    if (!r) { finishAnim(); M.pos = null; M.obj = null; beacon.hidden = true; mapRoom.textContent += ' · not on map'; return; }
+    const [x, y] = toImg(r);
+    const prevObj = M.obj, prevPos = M.pos;
+    const first = !prevPos;
+    M.obj = objNum;
+    if (!first && prevPos.x === x && prevPos.y === y) return;   // same place
+    finishAnim();
     M.pos = { x, y };
-    beacon.style.left = x + 'px';
-    beacon.style.top = y + 'px';
     beacon.hidden = false;
-    if (!M.follow || !M.ready || !moved) return;
-    if (first) { M.scale = Math.max(M.scale, M.fit * 3); centerOn(x, y, false); }
-    else centerOn(x, y, true);
+    if (first || !M.ready) {
+      placeBeacon(x, y);
+      if (M.follow && M.ready) { M.scale = Math.max(M.scale, M.fit * 3); centerOn(x, y, false); }
+      return;
+    }
+    let pts = routeBetween(prevObj, objNum);
+    const straight = Math.hypot(x - prevPos.x, y - prevPos.y);
+    if (!pts) {
+      if (straight > JUMP_SRC_PX / MAP.srcWidth * img.naturalWidth) { teleport(x, y); return; }
+      pts = [[prevPos.x, prevPos.y], [x, y]];
+    }
+    pts[0] = [prevPos.x, prevPos.y];
+    pts[pts.length - 1] = [x, y];
+    startAnim(pts);
   }
 
   // ---- pointer handling: drag to pan, pinch to zoom, wheel, double-tap ----
@@ -189,7 +266,7 @@
 
   /* ======================= Z-machine wiring ======================= */
   let zm = null, gameOver = false;
-  const SAVE_KEY = 'zork1-save', AUTO_KEY = 'zork1-autosave';
+  const SAVE_KEY = 'zork' + GAME + '-save', AUTO_KEY = 'zork' + GAME + '-autosave';
 
   const io = {
     print,
@@ -325,8 +402,21 @@
   kb.addEventListener('pointerleave', stopRepeat);
   kb.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  /* ---- SAVE / RESTORE / 80-column row ---- */
+  /* ---- GAME / SAVE / RESTORE / 80-column row ---- */
   const crt = $('crt'), btnSave = $('btn-save'), btnRestore = $('btn-restore'), btnCols = $('btn-cols');
+  const btnGame = $('btn-game'), gameMenu = $('game-menu');
+  btnGame.textContent = GAMES[GAME].title.toUpperCase();
+  gameMenu.querySelectorAll('button[data-game]').forEach((b) => b.classList.toggle('current', +b.dataset.game === GAME));
+  btnGame.addEventListener('pointerdown', (e) => { e.preventDefault(); gameMenu.hidden = false; });
+  gameMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) { if (e.target === gameMenu) gameMenu.hidden = true; return; }
+    if (b.dataset.game) {
+      const n = +b.dataset.game;
+      if (n !== GAME) { autosave(); localStorage.setItem(GAME_KEY, String(n)); location.reload(); return; }
+    }
+    gameMenu.hidden = true;
+  });
   const COLS_KEY = 'zork1-cols80';
   function refreshRestore() { btnRestore.disabled = !localStorage.getItem(SAVE_KEY); }
   refreshRestore();
@@ -382,8 +472,8 @@
   /* ======================= Boot ======================= */
   async function boot() {
     try {
-      const res = await fetch('zork1.z3');
-      if (!res.ok) throw new Error('could not load zork1.z3 (' + res.status + ')');
+      const res = await fetch(GAMES[GAME].file);
+      if (!res.ok) throw new Error('could not load ' + GAMES[GAME].file + ' (' + res.status + ')');
       const buf = await res.arrayBuffer();
       zm = new window.ZMachine(buf, io);
       $('loading').classList.add('hide');

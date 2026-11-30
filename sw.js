@@ -1,5 +1,5 @@
 /* Service worker: cache everything on install so the game works fully offline. */
-const CACHE = 'zork1-pwa-v4';
+const CACHE = 'zork-pwa-v6';
 const ASSETS = [
   './fonts/DejaVuSansMono.ttf',
   './fonts/DejaVuSansMono-Bold.ttf',
@@ -8,9 +8,16 @@ const ASSETS = [
   './app.css',
   './app.js',
   './zmachine.js',
-  './rooms.js',
+  './rooms1.js',
+  './routes1.js',
+  './rooms2.js',
+  './routes2.js',
+  './rooms3.js',
+  './routes3.js',
   './map.jpg',
   './zork1.z3',
+  './zork2.z3',
+  './zork3.z3',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

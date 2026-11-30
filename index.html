@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Zork I</title>
+  <title>Zork</title>
   <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Zork I">
+  <meta name="apple-mobile-web-app-title" content="Zork">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -58,6 +58,7 @@
     <!-- ===== BOTTOM: keyboard ===== -->
     <section id="kb-panel" aria-label="Keyboard">
       <div id="sysrow">
+        <button id="btn-game" title="Choose game">ZORK I</button>
         <button id="btn-save" title="Save game">SAVE</button>
         <button id="btn-restore" title="Restore saved game">RESTORE</button>
         <button id="btn-cols" title="Shrink text to 80 columns" aria-pressed="false">80 COL</button>
@@ -74,8 +75,24 @@
 
   <div id="loading"><div>LOADING GREAT UNDERGROUND EMPIRE…</div></div>
 
+  <div id="game-menu" hidden>
+    <div class="sheet" role="dialog" aria-label="Choose a game">
+      <h2>CHOOSE A GAME</h2>
+      <button type="button" data-game="1">ZORK I<small>The Great Underground Empire</small></button>
+      <button type="button" data-game="2">ZORK II<small>The Wizard of Frobozz</small></button>
+      <button type="button" data-game="3">ZORK III<small>The Dungeon Master</small></button>
+      <p>Each game keeps its own autosave and saved game. Only rooms drawn on the map are shown by the beacon.</p>
+      <button type="button" class="cancel">CANCEL</button>
+    </div>
+  </div>
+
   <script src="zmachine.js"></script>
-  <script src="rooms.js"></script>
+  <script src="rooms1.js"></script>
+  <script src="routes1.js"></script>
+  <script src="rooms2.js"></script>
+  <script src="routes2.js"></script>
+  <script src="rooms3.js"></script>
+  <script src="routes3.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
