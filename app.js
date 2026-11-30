@@ -200,7 +200,7 @@
         : `Score: ${a}  Turns: ${b}`;
       setRoom(room, name);
     },
-    saveData(blob) { try { localStorage.setItem(SAVE_KEY, blob); return true; } catch (e) { return false; } },
+    saveData(blob) { try { localStorage.setItem(SAVE_KEY, blob); setTimeout(() => $('btn-restore').disabled = false, 0); return true; } catch (e) { return false; } },
     loadData() { return localStorage.getItem(SAVE_KEY); },
     onRead() { cursor.classList.remove('off'); autosave(); },
     onRestart() { clearScreen(); localStorage.removeItem(AUTO_KEY); },
@@ -324,6 +324,50 @@
   kb.addEventListener('pointercancel', stopRepeat);
   kb.addEventListener('pointerleave', stopRepeat);
   kb.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* ---- SAVE / RESTORE / 80-column row ---- */
+  const crt = $('crt'), btnSave = $('btn-save'), btnRestore = $('btn-restore'), btnCols = $('btn-cols');
+  const COLS_KEY = 'zork1-cols80';
+  function refreshRestore() { btnRestore.disabled = !localStorage.getItem(SAVE_KEY); }
+  refreshRestore();
+  function sendCommand(cmd) {
+    if (gameOver) { submit(); return; }
+    if (!zm || !zm.waiting) return;
+    line = ''; renderLine();
+    submit(cmd);
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+  btnSave.addEventListener('pointerdown', (e) => { e.preventDefault(); sendCommand('save'); setTimeout(refreshRestore, 200); });
+  btnRestore.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!btnRestore.disabled) sendCommand('restore'); });
+
+  // 80-column mode: size the font so exactly 80 characters span the screen width.
+  const ruler = document.createElement('span');
+  ruler.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;font-family:inherit;font-size:100px;line-height:1';
+  ruler.textContent = 'M'.repeat(80);
+  crt.appendChild(ruler);
+  let cols80 = localStorage.getItem(COLS_KEY) === '1';
+  function applyColumns() {
+    crt.classList.toggle('cols80', cols80);
+    btnCols.classList.toggle('on', cols80);
+    btnCols.setAttribute('aria-pressed', String(cols80));
+    if (!cols80) { crt.style.removeProperty('--crt-font'); return; }
+    const cs = getComputedStyle(screen);
+    const inner = screen.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const emPer80 = ruler.getBoundingClientRect().width / 100; // width of 80 chars in em
+    if (!inner || !emPer80) return;
+    const fs = Math.floor((inner / emPer80) * 100) / 100;
+    crt.style.setProperty('--crt-font', fs + 'px');
+    screen.scrollTop = screen.scrollHeight;
+  }
+  btnCols.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    cols80 = !cols80;
+    localStorage.setItem(COLS_KEY, cols80 ? '1' : '0');
+    applyColumns();
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (cols80) applyColumns(); }).observe(screen);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyColumns); else applyColumns();
 
   $('quick').addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button'); if (!b) return;
