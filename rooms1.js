@@ -6,6 +6,7 @@ window.ZORK_ROOMS = window.ZORK_ROOMS || {};
 window.ZORK_ROOMS[1] = {
   srcWidth: 3856,
   srcHeight: 2348,
+  cropTop: 72,      // rows of the painting cut off the top of map.jpg (the photo's wall and frame)
   rooms: {
     // --- Above ground ---
     64: [3195, 735],   // West of House

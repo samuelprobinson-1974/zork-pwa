@@ -6,6 +6,7 @@ window.ZORK_ROOMS = window.ZORK_ROOMS || {};
 window.ZORK_ROOMS[3] = {
   srcWidth: 3856,
   srcHeight: 2348,
+  cropTop: 72,      // rows of the painting cut off the top of map.jpg (the photo's wall and frame)
   rooms: {
     // --- Royal Puzzle ---
     143: [2580, 1835],  // Royal Puzzle Entrance

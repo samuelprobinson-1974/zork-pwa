@@ -6,6 +6,7 @@ window.ZORK_ROOMS = window.ZORK_ROOMS || {};
 window.ZORK_ROOMS[2] = {
   srcWidth: 3856,
   srcHeight: 2348,
+  cropTop: 72,      // rows of the painting cut off the top of map.jpg (the photo's wall and frame)
   rooms: {
     // --- Volcano ---
     143: [365, 205],  // Wide Ledge

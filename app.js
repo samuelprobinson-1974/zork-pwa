@@ -98,7 +98,9 @@
   const TRAVEL_KEY = 'zork-travel';
   let travel = localStorage.getItem(TRAVEL_KEY) === '1';
   let anim = null;
-  function toImg(p) { return [p[0] / MAP.srcWidth * img.naturalWidth, p[1] / MAP.srcHeight * img.naturalHeight]; }
+  // map.jpg is the painting with MAP.cropTop rows cut off the top; coordinates stay in painting pixels
+  const CROP_TOP = MAP.cropTop || 0;
+  function toImg(p) { return [p[0] / MAP.srcWidth * img.naturalWidth, (p[1] - CROP_TOP) / (MAP.srcHeight - CROP_TOP) * img.naturalHeight]; }
   function routeBetween(a, b) {
     const key = a < b ? `${a}-${b}` : `${b}-${a}`;
     const r = ROUTES[key];
