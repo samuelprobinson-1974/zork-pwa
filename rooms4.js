@@ -31,17 +31,17 @@ window.ZORK_ROOMS[4] = {
     119: [1960, 1847],  // Maze (painted "Maze 2")
     120: [2052, 1887],  // Dead End (painted "Dead End by Maze 2 (one-way in)")
     121: [2060, 2065],  // Maze (painted "Maze 5")
-    127: [2135, 2050],  // Dead End (painted "Dead End east of Maze 5")
+    127: [2135, 2077],  // Dead End
     128: [1870, 2080],  // Maze (painted "Maze 6")
     129: [2225, 1985],  // Maze (painted "Maze 12")
-    130: [2307, 1997],  // Maze (painted "Maze 13")
-    131: [2229, 1925],  // Dead End (painted "Dead End by Maze 13")
+    130: [2313, 2004],  // Maze (painted "Maze 13")
+    131: [2341, 2043],  // Dead End
     132: [1712, 2060],  // Maze (painted "Maze 7")
-    133: [1595, 1985],  // Maze (painted "Maze 10")
+    133: [1758, 2173],  // Maze
     134: [1540, 2182],  // Maze (painted "Maze 11")
     135: [3600, 330],  // Grating Room
-    137: [1752, 2160],  // Maze (painted "Maze 8")
-    138: [1800, 2205],  // Dead End (painted "Dead End by Maze 8")
+    137: [1596, 1987],  // Maze
+    138: [1588, 1950],  // Dead End
     139: [1555, 2095],  // Maze (painted "Maze 9")
     140: [2335, 1930],  // Maze (painted "Maze 14")
     141: [2420, 1962],  // Maze (painted "Maze 15")
@@ -108,7 +108,7 @@ window.ZORK_ROOMS[4] = {
     240: [2829, 1431],  // Land of the Living Dead
     243: [2128, 1304],  // Grail Room
     245: [2463, 1175],  // Temple
-    249: [2650, 1235],  // Altar
+    249: [2578, 1100],  // Altar
     252: [1355, 930],  // Dam
     257: [1239, 842],  // Dam Lobby
     260: [1207, 809],  // Maintenance Room
@@ -124,7 +124,7 @@ window.ZORK_ROOMS[4] = {
     289: [2748, 945],  // Sandy Beach
     292: [2331, 936],  // Rocky Shore
     293: [2153, 940],  // Small Cave
-    296: [3274, 1208],  // Aragain Falls
+    296: [3291, 1204],  // Aragain Falls
     299: [3370, 1060],  // Rainbow Room
     300: [3469, 1113],  // End of Rainbow
     302: [3541, 1306],  // Canyon Bottom
@@ -160,7 +160,7 @@ window.ZORK_ROOMS[4] = {
     375: [436, 1861],  // Safety Depository
     382: [590, 1985],  // Chairman's Office
     384: [2559, 1877],  // Small Square Room
-    386: [2661, 2195],  // Side Room
+    386: [2604, 2145],  // Side Room
     388: [2690, 1950],  // Room in a Puzzle
     399: [855, 1692],  // Dreary Room
     408: [954, 1707],  // Tiny Room
