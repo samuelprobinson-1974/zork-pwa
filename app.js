@@ -3,15 +3,10 @@
   const $ = (id) => document.getElementById(id);
 
   /* ======================= Game selection ======================= */
-  const GAME_KEY = 'zork-game';
-  const GAMES = {
-    1: { file: 'zork1.z3', title: 'Zork I' },
-    2: { file: 'zork2.z3', title: 'Zork II' },
-    3: { file: 'zork3.z3', title: 'Zork III' },
-    4: { file: 'zork4.z5', title: 'Dungeon (mainframe Zork)', label: 'DUNGEON' },   // ZDungeon, Ethan Dicks' port of the MIT original
-  };
-  let GAME = parseInt(localStorage.getItem(GAME_KEY), 10);
-  if (!GAMES[GAME]) GAME = 1;
+  // The one game: mainframe Zork (ZDungeon, Ethan Dicks' Inform port of the MIT original). It keeps
+  // its number, 4, from when the app also carried Zork I-III, so saves and data files stay valid.
+  const GAME = 4;
+  const GAMES = { 4: { file: 'zork4.z5', title: 'Mainframe Zork' } };
   const MAP = (window.ZORK_ROOMS || {})[GAME] || { srcWidth: 3856, srcHeight: 2348, rooms: {} };
   document.title = GAMES[GAME].title;
 
@@ -424,21 +419,8 @@
   kb.addEventListener('pointerleave', stopRepeat);
   kb.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  /* ---- GAME / SAVE / RESTORE / 80-column row ---- */
+  /* ---- SAVE / RESTORE / 80-column row ---- */
   const crt = $('crt'), btnSave = $('btn-save'), btnRestore = $('btn-restore'), btnCols = $('btn-cols');
-  const btnGame = $('btn-game'), gameMenu = $('game-menu');
-  btnGame.textContent = GAMES[GAME].label || GAMES[GAME].title.toUpperCase();
-  gameMenu.querySelectorAll('button[data-game]').forEach((b) => b.classList.toggle('current', +b.dataset.game === GAME));
-  btnGame.addEventListener('pointerdown', (e) => { e.preventDefault(); gameMenu.hidden = false; });
-  gameMenu.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) { if (e.target === gameMenu) gameMenu.hidden = true; return; }
-    if (b.dataset.game) {
-      const n = +b.dataset.game;
-      if (n !== GAME) { autosave(); localStorage.setItem(GAME_KEY, String(n)); location.reload(); return; }
-    }
-    gameMenu.hidden = true;
-  });
   const COLS_KEY = 'zork1-cols80';
   function refreshRestore() { btnRestore.disabled = !localStorage.getItem(SAVE_KEY); }
   refreshRestore();

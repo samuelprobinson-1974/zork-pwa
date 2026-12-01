@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Zork</title>
+  <title>Mainframe Zork</title>
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -60,7 +60,6 @@
     <!-- ===== BOTTOM: keyboard ===== -->
     <section id="kb-panel" aria-label="Keyboard">
       <div id="sysrow">
-        <button id="btn-game" title="Choose game">ZORK I</button>
         <button id="btn-save" title="Save game">SAVE</button>
         <button id="btn-restore" title="Restore saved game">RESTORE</button>
         <button id="btn-cols" title="Shrink text to 80 columns" aria-pressed="false">80 COL</button>
@@ -77,25 +76,7 @@
 
   <div id="loading"><div>LOADING GREAT UNDERGROUND EMPIRE…</div></div>
 
-  <div id="game-menu" hidden>
-    <div class="sheet" role="dialog" aria-label="Choose a game">
-      <h2>CHOOSE A GAME</h2>
-      <button type="button" data-game="1">ZORK I<small>The Great Underground Empire</small></button>
-      <button type="button" data-game="2">ZORK II<small>The Wizard of Frobozz</small></button>
-      <button type="button" data-game="3">ZORK III<small>The Dungeon Master</small></button>
-      <button type="button" data-game="4">DUNGEON<small>Mainframe Zork, the original MIT game the map was painted for</small></button>
-      <p>Each game keeps its own autosave and saved game. Only rooms drawn on the map are shown by the beacon; the ⇢ map button makes it travel along the painted paths instead of jumping.</p>
-      <button type="button" class="cancel">CANCEL</button>
-    </div>
-  </div>
-
   <script src="zmachine.js"></script>
-  <script src="rooms1.js"></script>
-  <script src="routes1.js"></script>
-  <script src="rooms2.js"></script>
-  <script src="routes2.js"></script>
-  <script src="rooms3.js"></script>
-  <script src="routes3.js"></script>
   <script src="rooms4.js"></script>
   <script src="routes4.js"></script>
   <script src="app.js"></script>
