@@ -1,5 +1,5 @@
 /* Service worker: cache everything on install so the game works fully offline. */
-const CACHE = 'zork-pwa-v7';
+const CACHE = 'zork-pwa-v8';
 const ASSETS = [
   './fonts/DejaVuSansMono.ttf',
   './fonts/DejaVuSansMono-Bold.ttf',
@@ -25,7 +25,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' bypasses the browser's HTTP cache so a new version never installs stale files
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
