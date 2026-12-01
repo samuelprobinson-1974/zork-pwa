@@ -11,7 +11,9 @@ save keys when those were removed.)
   to zoom, and use the buttons: `+` / `−` zoom levels, `▣` fit the whole map,
   `◎` toggle "follow me" (re-centres on the beacon after every move),
   `⇢` toggle beacon travel: off by default (the beacon moves straight to the
-  new room); on, it travels along the painted paths between rooms. The painting
+  new room); on, it travels along the painted paths between rooms, and fades
+  across magical connections (the Temple's magic words, the mirrors, the Bank's
+  curtain of light, the rainbow). The painting
   is the map of this very game: every room is drawn except the endgame, where
   the beacon hides and the room label says "not on map". Positions and routes
   live in `rooms4.js` and `routes4.js` and can be edited with
