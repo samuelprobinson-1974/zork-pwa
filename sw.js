@@ -1,5 +1,5 @@
 /* Service worker: cache everything on install so the game works fully offline. */
-const CACHE = 'zork-pwa-v8';
+const CACHE = 'zork-pwa-v9';
 const ASSETS = [
   './fonts/DejaVuSansMono.ttf',
   './fonts/DejaVuSansMono-Bold.ttf',

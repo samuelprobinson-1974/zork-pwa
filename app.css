@@ -28,12 +28,15 @@
 html, body { margin: 0; height: 100%; background: #000; color: var(--phos); overscroll-behavior: none; }
 body { overflow: hidden; -webkit-user-select: none; user-select: none; }
 
+/* The app is pinned to the viewport (works in browsers without dvh units too), so the keyboard
+   always sits on the bottom edge of the screen; the CRT row takes whatever height is left. */
 #app {
-  height: 100dvh;
+  position: fixed; top: 0; bottom: 0; left: 0; right: 0;
+  height: 100%; height: 100dvh;
   max-width: 560px;
   margin: 0 auto;
   display: grid;
-  grid-template-rows: var(--map-h) 1fr auto;
+  grid-template-rows: var(--map-h) minmax(0, 1fr) auto;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   background: #000;
@@ -121,7 +124,7 @@ body { overflow: hidden; -webkit-user-select: none; user-select: none; }
 #hw { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 
 /* ================= KEYBOARD ================= */
-#kb-panel { background: var(--kb-bg); border-top: 2px solid #1e1e1e; padding: 4px 4px 6px; }
+#kb-panel { background: var(--kb-bg); border-top: 2px solid #1e1e1e; padding: 4px 4px 6px; align-self: end; }
 #sysrow { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 3px; margin-bottom: 4px; }
 #sysrow button {
   height: 28px; border-radius: 6px; border: 1px solid #3a4a3f; background: #141a16; color: var(--phos);
@@ -161,6 +164,10 @@ body { overflow: hidden; -webkit-user-select: none; user-select: none; }
 
 @media (min-height: 820px) { :root { --map-h: 34vh; --kb-key-h: 44px; } }
 @media (max-height: 640px) { :root { --map-h: 26vh; --kb-key-h: 34px; } #crt { --crt-font: 13px; } }
+@media (max-height: 560px) {
+  :root { --map-h: 22vh; --kb-key-h: 30px; } #crt { --crt-font: 12px; }
+  #sysrow button { height: 24px; } #quick button { height: 26px; } #keyboard { gap: 3px; } #keyboard .row { gap: 3px; }
+}
 #crt.cols80 #screen { line-height: 1.2; }
 
 /* ---- game picker ---- */
