@@ -50,7 +50,7 @@ window.ZORK_ROOMS[4] = {
     145: [2519, 1711],  // Treasure Room
     147: [1400, 1545],  // Deep Ravine
     148: [805, 1550],  // Rocky Crawl
-    149: [1190, 1265],  // Reservoir South
+    149: [1196, 1235],  // Reservoir South
     150: [1150, 1110],  // Reservoir
     152: [1025, 1050],  // Reservoir North
     154: [520, 1494],  // Stream View
@@ -83,12 +83,12 @@ window.ZORK_ROOMS[4] = {
     196: [1756, 582],  // Machine Room
     201: [1235, 566],  // Bat Room
     204: [1290, 413],  // Coal mine
-    205: [1225, 390],  // Coal mine
-    206: [1140, 335],  // Coal mine
-    207: [1169, 440],  // Coal mine
-    208: [985, 345],  // Coal mine
-    209: [990, 440],  // Coal mine
-    210: [1051, 252],  // Coal mine
+    205: [1160, 442],  // Coal mine
+    206: [988, 446],  // Coal mine
+    207: [1222, 388],  // Coal mine
+    208: [987, 345],  // Coal mine
+    209: [1136, 329],  // Coal mine
+    210: [1049, 254],  // Coal mine
     211: [1070, 1521],  // Dome Room
     213: [1100, 1635],  // Torch Room
     215: [1195, 2051],  // North-South Crawlway
@@ -132,15 +132,15 @@ window.ZORK_ROOMS[4] = {
     305: [3721, 1029],  // Canyon View
     306: [421, 709],  // Volcano Bottom
     313: [440, 620],  // Volcano Core
-    314: [440, 400],  // Volcano near small ledge
+    314: [434, 391],  // Volcano near small ledge
     315: [455, 320],  // Volcano near viewing ledge
     316: [455, 210],  // Volcano near wide ledge
     317: [245, 395],  // Narrow Ledge
     320: [680, 440],  // Library
-    326: [640, 360],  // Volcano View
+    326: [619, 330],  // Volcano View
     327: [365, 205],  // Wide Ledge
     331: [565, 215],  // Dusty Room
-    336: [140, 575],  // Lava Room
+    336: [135, 624],  // Lava Room
     337: [3010, 1800],  // Low Room
     340: [3210, 1640],  // Machine Room
     344: [3470, 1680],  // Dingy Closet
@@ -158,7 +158,7 @@ window.ZORK_ROOMS[4] = {
     372: [135, 1825],  // Small Room
     373: [270, 1753],  // Vault
     375: [436, 1861],  // Safety Depository
-    382: [590, 1985],  // Chairman's Office
+    382: [540, 1969],  // Chairman's Office
     384: [2559, 1877],  // Small Square Room
     386: [2604, 2145],  // Side Room
     388: [2690, 1950],  // Room in a Puzzle
