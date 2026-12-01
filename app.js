@@ -93,6 +93,10 @@
   const TRAVEL_SPEED = 150;   // map-image pixels per second (image is 2400 px wide)
   const TRAVEL_MIN = 0.8, TRAVEL_MAX = 5;   // seconds
   const JUMP_SRC_PX = 1100;   // further than this with no drawn route = magic movement: fade and reappear
+  // Travel animation is off by default (the beacon moves straight to the new room); the ⇢ map
+  // button turns it on and the choice is remembered. The routes stay loaded either way.
+  const TRAVEL_KEY = 'zork-travel';
+  let travel = localStorage.getItem(TRAVEL_KEY) === '1';
   let anim = null;
   function toImg(p) { return [p[0] / MAP.srcWidth * img.naturalWidth, p[1] / MAP.srcHeight * img.naturalHeight]; }
   function routeBetween(a, b) {
@@ -159,6 +163,7 @@
       if (M.follow && M.ready) { M.scale = Math.max(M.scale, M.fit * 3); centerOn(x, y, false); }
       return;
     }
+    if (!travel) { placeBeacon(x, y); if (M.follow) centerOn(x, y, true); return; }
     let pts = routeBetween(prevObj, objNum);
     const straight = Math.hypot(x - prevPos.x, y - prevPos.y);
     if (!pts) {
@@ -240,6 +245,19 @@
   $('zoom-out').addEventListener('click', () => zoomStep(-1));
   $('zoom-fit').addEventListener('click', () => { M.scale = M.fit; applyView(true); setFollow(false); });
   $('zoom-me').addEventListener('click', () => { setFollow(!M.follow); if (M.follow && M.scale < M.fit * 2.5) { M.scale = M.fit * 3; if (M.pos) centerOn(M.pos.x, M.pos.y, true); } });
+  const btnTravel = $('travel');
+  function applyTravel() {
+    btnTravel.classList.toggle('on', travel);
+    btnTravel.setAttribute('aria-pressed', String(travel));
+    btnTravel.title = 'Beacon travels along the paths (' + (travel ? 'on' : 'off') + ')';
+  }
+  btnTravel.addEventListener('click', () => {
+    travel = !travel;
+    if (!travel) finishAnim();
+    localStorage.setItem(TRAVEL_KEY, travel ? '1' : '0');
+    applyTravel();
+  });
+  applyTravel();
 
   function layoutMap() {
     if (!img.naturalWidth || !vp.clientWidth || !vp.clientHeight) return;

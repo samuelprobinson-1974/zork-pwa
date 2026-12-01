@@ -9,7 +9,8 @@ each game keeps its own autosave and saved-game slot.
   follows the room you are in. Drag to pan, pinch (or mouse-wheel / double-tap)
   to zoom, and use the buttons: `+` / `−` zoom levels, `▣` fit the whole map,
   `◎` toggle "follow me" (re-centres on the beacon after every move).
-  The beacon travels along the painted paths between rooms. The painting is the
+  `⇢` toggle beacon travel: off by default (the beacon moves straight to the
+  new room); on, it travels along the painted paths between rooms. The painting is the
   mainframe-Zork map, so it covers all of Zork I but only the parts of Zork II
   (Volcano, Bank of Zork, well, tea room, crypt…) and Zork III (Royal Puzzle,
   coal mine, slide) that are drawn on it; elsewhere the beacon hides and the
