@@ -15,38 +15,38 @@ window.ZORK_ROOMS[4] = {
     79: [3330, 470],  // Attic
     83: [3359, 573],  // Living Room
     93: [3062, 747],  // Forest
-    94: [3692, 764],  // Forest
+    94: [3511, 804],  // Forest
     95: [3190, 349],  // Forest
     97: [3180, 215],  // Up a Tree
     105: [3570, 930],  // Forest
-    106: [3516, 801],  // Forest
+    106: [3693, 763],  // Forest
     107: [3576, 224],  // Clearing
     109: [1488, 1828],  // Cellar
     110: [1551, 1770],  // The Troll Room
     113: [1309, 2124],  // Studio
     114: [1022, 2033],  // Gallery
-    116: [1850, 1822],  // Maze (painted "Maze 1")
-    117: [1940, 1945],  // Maze (painted "Maze 3")
-    118: [2050, 1955],  // Maze (painted "Maze 4")
-    119: [1960, 1847],  // Maze (painted "Maze 2")
-    120: [2052, 1887],  // Dead End (painted "Dead End by Maze 2 (one-way in)")
-    121: [2060, 2065],  // Maze (painted "Maze 5")
+    116: [1850, 1822],  // Maze
+    117: [1940, 1945],  // Maze
+    118: [2050, 1955],  // Maze
+    119: [1960, 1847],  // Maze
+    120: [2052, 1887],  // Dead End
+    121: [2060, 2065],  // Maze
     127: [2135, 2077],  // Dead End
-    128: [1870, 2080],  // Maze (painted "Maze 6")
-    129: [2225, 1985],  // Maze (painted "Maze 12")
-    130: [2313, 2004],  // Maze (painted "Maze 13")
+    128: [1870, 2080],  // Maze
+    129: [2225, 1985],  // Maze
+    130: [2313, 2004],  // Maze
     131: [2341, 2043],  // Dead End
-    132: [1712, 2060],  // Maze (painted "Maze 7")
+    132: [1712, 2060],  // Maze
     133: [1758, 2173],  // Maze
-    134: [1540, 2182],  // Maze (painted "Maze 11")
+    134: [1540, 2182],  // Maze
     135: [3600, 330],  // Grating Room
     137: [1596, 1987],  // Maze
     138: [1588, 1950],  // Dead End
-    139: [1555, 2095],  // Maze (painted "Maze 9")
-    140: [2335, 1930],  // Maze (painted "Maze 14")
-    141: [2420, 1962],  // Maze (painted "Maze 15")
+    139: [1555, 2095],  // Maze
+    140: [2335, 1930],  // Maze
+    141: [2420, 1962],  // Maze
     142: [2381, 1810],  // Cyclops Room
-    144: [2270, 1740],  // Strange Passage
+    144: [2282, 1767],  // Strange Passage
     145: [2519, 1711],  // Treasure Room
     147: [1400, 1545],  // Deep Ravine
     148: [805, 1550],  // Rocky Crawl
@@ -82,13 +82,13 @@ window.ZORK_ROOMS[4] = {
     194: [1553, 569],  // Lower Shaft
     196: [1756, 582],  // Machine Room
     201: [1235, 566],  // Bat Room
-    204: [1280, 420],  // Coal mine
+    204: [1290, 413],  // Coal mine
     205: [1225, 390],  // Coal mine
     206: [1140, 335],  // Coal mine
-    207: [1055, 265],  // Coal mine
+    207: [1169, 440],  // Coal mine
     208: [985, 345],  // Coal mine
     209: [990, 440],  // Coal mine
-    210: [1172, 442],  // Coal mine
+    210: [1051, 252],  // Coal mine
     211: [1070, 1521],  // Dome Room
     213: [1100, 1635],  // Torch Room
     215: [1195, 2051],  // North-South Crawlway
@@ -130,8 +130,8 @@ window.ZORK_ROOMS[4] = {
     302: [3541, 1306],  // Canyon Bottom
     304: [3706, 1163],  // Rocky Ledge
     305: [3721, 1029],  // Canyon View
-    306: [415, 770],  // Volcano Bottom
-    313: [420, 520],  // Volcano Core
+    306: [421, 709],  // Volcano Bottom
+    313: [440, 620],  // Volcano Core
     314: [440, 400],  // Volcano near small ledge
     315: [455, 320],  // Volcano near viewing ledge
     316: [455, 210],  // Volcano near wide ledge
