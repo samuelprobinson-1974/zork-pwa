@@ -1,11 +1,14 @@
-/* Minimal Z-machine (version 3) interpreter in plain JavaScript.
- * Enough to run Infocom v3 story files such as Zork I.
+/* Minimal Z-machine interpreter in plain JavaScript: versions 3, 4, 5 and 8.
+ * Enough to run Infocom v3 story files (Zork I-III) and Inform-compiled v5 games (ZDungeon).
  *
  * io interface:
- *   io.print(text)                      - output text
- *   io.status(roomObj, roomName, a, b)  - status line (score/moves or hours/minutes)
- *   io.saveData(key, blob) / io.loadData(key) -> blob|null   (optional)
- *   io.onQuit()                         - optional
+ *   io.print(text)                              - output text
+ *   io.status(roomObj, roomName, a, b, timeMode, text)
+ *        - status line: v3 gives score/moves (or hours/minutes); v4+ games draw their own
+ *          status line, which arrives as `text` (the part after the room name)
+ *   io.saveData(blob) / io.loadData() -> blob|null   (optional)
+ *   io.clear()                                  - optional, erase the screen (v5 erase_window)
+ *   io.onRead(), io.onRestart(), io.onQuit()    - optional
  */
 (function (global) {
   'use strict';
@@ -25,25 +28,63 @@
       this.mem = new Uint8Array(this.story); // fresh copy
       const m = this.mem;
       this.version = m[0];
-      if (this.version !== 3) throw new Error('Only version 3 story files are supported (got v' + this.version + ')');
+      if (![3, 4, 5, 8].includes(this.version)) throw new Error('Unsupported story file version ' + this.version + ' (3, 4, 5 and 8 are supported)');
+      this.v3 = this.version === 3;
+      this.pk = this.version <= 3 ? 2 : this.version <= 5 ? 4 : 8;   // packed address multiplier
       this.dictAddr = this.w(0x08);
       this.objTab = this.w(0x0a);
       this.globals = this.w(0x0c);
       this.staticMem = this.w(0x0e);
       this.abbrevTab = this.w(0x18);
-      // Interpreter flags (flags1): status line available, screen splitting available, fixed font off.
-      m[1] = (m[1] & 0x8f) | 0x20; // clear bit4 (status unavailable), bit6; set bit5 (split)
+      this.loadAlphabet();
+      this.setHeader();
       this.pc = this.w(0x06);
       this.stack = [];
-      this.frames = []; // {retPC, store, localsBase, argc, stackBase}
+      this.frames = []; // {retPC, store, locals, stackBase, argc}
       this.locals = [];  // current frame locals
+      this.argc = 0;
       this.frameStackBase = 0;
-      this.waiting = null; // {text, parse} while waiting for input
+      this.waiting = null; // {text, parse, store} (line) or {char: true, store} (single key) while waiting for input
       this.quit = false;
       this.outStreams = { screen: true, memory: [] }; // memory: stack of {table, pos}
+      this.window = 0;            // 0 = main window, 1 = upper (status) window
+      this.statusSegs = [];       // text printed to the upper window, split at set_cursor
+      this.statusLine = null;     // last completed upper-window contents
+      this.undo = null;
       this.rngState = (Date.now() & 0x7fffffff) || 1;
-      this.rngPredictable = 0;
-      this.timeMode = !!(m[1] & 2);
+      this.timeMode = this.v3 && !!(m[1] & 2);
+    }
+
+    // Header fields the interpreter owns (flags and screen model). Also reapplied after a restore.
+    setHeader() {
+      const m = this.mem;
+      if (this.v3) {
+        // flags1: status line available, screen splitting available, fixed font off
+        m[1] = (m[1] & 0x8f) | 0x20;
+        return;
+      }
+      m[1] = 0x1c;                       // no colours, bold/italic/fixed available, no sound, no timed input
+      m[0x11] &= ~(0x08 | 0x20 | 0x80);  // no pictures, mouse or sound; undo (0x10) is supported
+      m[0x1e] = 6; m[0x1f] = 0x41;       // interpreter number / version
+      m[0x20] = 255; m[0x21] = 80;       // screen height (infinite) and width in characters
+      this.sw(0x22, 80); this.sw(0x24, 255);
+      m[0x26] = 1; m[0x27] = 1;          // font width / height
+      m[0x2c] = 2; m[0x2d] = 9;          // default background / foreground colours
+      this.sw(0x32, 0x0100);             // standard 1.0
+    }
+
+    loadAlphabet() {
+      this.alpha = [A0, A1, A2];
+      const t = this.version >= 5 ? this.w(0x34) : 0;
+      if (!t) return;
+      const rows = [];
+      for (let r = 0; r < 3; r++) {
+        let s = '';
+        for (let i = 0; i < 26; i++) s += String.fromCharCode(this.b(t + r * 26 + i));
+        rows.push(s);
+      }
+      rows[2] = ' \n' + rows[2].slice(2);   // positions 6 and 7 of A2 are always escape / newline
+      this.alpha = rows;
     }
 
     /* ---------- memory helpers ---------- */
@@ -80,11 +121,12 @@
     }
 
     /* ---------- text decoding ---------- */
-    decodeString(addr, result) {
+    decodeString(addr) {
       // returns {text, next}
       let out = '';
-      let shift = 0, lockAlpha = 0, abbr = 0, zscii = -1, zsciiHi = 0;
+      let shift = 0, abbr = 0, zscii = -1, zsciiHi = 0;
       let a = addr;
+      const [al0, al1, al2] = this.alpha;
       for (;;) {
         const x = this.w(a); a += 2;
         const chars = [(x >> 10) & 31, (x >> 5) & 31, x & 31];
@@ -102,12 +144,12 @@
           else if (c === 5) { shift = 2; continue; }
           else {
             const al = shift;
-            if (al === 0) out += A0[c - 6];
-            else if (al === 1) out += A1[c - 6];
+            if (al === 0) out += al0[c - 6];
+            else if (al === 1) out += al1[c - 6];
             else {
               if (c === 6) { zscii = 1; }
               else if (c === 7) out += '\n';
-              else out += A2[c - 6];
+              else out += al2[c - 6];
             }
           }
           shift = 0;
@@ -118,61 +160,67 @@
     }
 
     encodeWord(str) {
-      // v3: 6 z-chars into 2 words
+      // v3: 6 z-chars into 2 words; v4+: 9 z-chars into 3 words
+      const n = this.v3 ? 6 : 9;
       const codes = [];
+      const [al0, , al2] = this.alpha;
       for (const ch of str) {
-        if (codes.length >= 6) break;
-        let i = A0.indexOf(ch);
+        if (codes.length >= n) break;
+        let i = al0.indexOf(ch);
         if (i >= 0) { codes.push(i + 6); continue; }
-        i = A2.indexOf(ch);
-        if (i >= 0 && ch !== ' ' && ch !== '\n') { codes.push(5, i + 6); continue; }
+        i = al2.indexOf(ch);
+        if (i >= 2 && ch !== ' ' && ch !== '\n') { codes.push(5, i + 6); continue; }
         const z = ch.charCodeAt(0) & 0xff;
         codes.push(5, 6, (z >> 5) & 31, z & 31);
       }
-      while (codes.length < 6) codes.push(5);
-      codes.length = 6;
-      const w1 = (codes[0] << 10) | (codes[1] << 5) | codes[2];
-      const w2 = ((codes[3] << 10) | (codes[4] << 5) | codes[5]) | 0x8000;
-      return [w1, w2];
+      while (codes.length < n) codes.push(5);
+      codes.length = n;
+      const words = [];
+      for (let i = 0; i < n; i += 3) words.push((codes[i] << 10) | (codes[i + 1] << 5) | codes[i + 2]);
+      words[words.length - 1] |= 0x8000;
+      return words;
     }
 
-    lookupDict(word) {
-      const d = this.dictAddr;
+    lookupDict(word, dict) {
+      const d = dict || this.dictAddr;
       const nsep = this.b(d);
       const entryLen = this.b(d + 1 + nsep);
       const n = this.w(d + 2 + nsep);
       const base = d + 4 + nsep;
-      const [w1, w2] = this.encodeWord(word);
+      const enc = this.encodeWord(word);
+      const cmpAt = (a) => {
+        for (let i = 0; i < enc.length; i++) { const c = this.w(a + 2 * i) - enc[i]; if (c) return c; }
+        return 0;
+      };
       // binary search (dictionary is sorted)
       let lo = 0, hi = n - 1;
       while (lo <= hi) {
         const mid = (lo + hi) >> 1;
         const a = base + mid * entryLen;
-        const e1 = this.w(a), e2 = this.w(a + 2);
-        const cmp = (e1 - w1) || (e2 - w2);
+        const cmp = cmpAt(a);
         if (cmp === 0) return a;
         if (cmp < 0) lo = mid + 1; else hi = mid - 1;
       }
       return 0;
     }
 
-    separators() {
-      const d = this.dictAddr;
+    separators(dict) {
+      const d = dict || this.dictAddr;
       const n = this.b(d);
       let s = '';
       for (let i = 0; i < n; i++) s += String.fromCharCode(this.b(d + 1 + i));
       return s;
     }
 
-    /* ---------- objects (v3: 9-byte entries, 31 attributes props) ---------- */
-    objAddr(o) { return this.objTab + 62 + (o - 1) * 9; }
-    objParent(o) { return this.b(this.objAddr(o) + 4); }
-    objSibling(o) { return this.b(this.objAddr(o) + 5); }
-    objChild(o) { return this.b(this.objAddr(o) + 6); }
-    setParent(o, v) { this.sb(this.objAddr(o) + 4, v); }
-    setSibling(o, v) { this.sb(this.objAddr(o) + 5, v); }
-    setChild(o, v) { this.sb(this.objAddr(o) + 6, v); }
-    objPropTable(o) { return this.w(this.objAddr(o) + 7); }
+    /* ---------- objects (v3: 9-byte entries, 31 attributes; v4+: 14-byte entries, 48 attributes) ---------- */
+    objAddr(o) { return this.v3 ? this.objTab + 62 + (o - 1) * 9 : this.objTab + 126 + (o - 1) * 14; }
+    objParent(o) { return this.v3 ? this.b(this.objAddr(o) + 4) : this.w(this.objAddr(o) + 6); }
+    objSibling(o) { return this.v3 ? this.b(this.objAddr(o) + 5) : this.w(this.objAddr(o) + 8); }
+    objChild(o) { return this.v3 ? this.b(this.objAddr(o) + 6) : this.w(this.objAddr(o) + 10); }
+    setParent(o, v) { if (this.v3) this.sb(this.objAddr(o) + 4, v); else this.sw(this.objAddr(o) + 6, v); }
+    setSibling(o, v) { if (this.v3) this.sb(this.objAddr(o) + 5, v); else this.sw(this.objAddr(o) + 8, v); }
+    setChild(o, v) { if (this.v3) this.sb(this.objAddr(o) + 6, v); else this.sw(this.objAddr(o) + 10, v); }
+    objPropTable(o) { return this.w(this.objAddr(o) + (this.v3 ? 7 : 12)); }
     objName(o) {
       if (!o) return '';
       const a = this.objPropTable(o);
@@ -203,49 +251,57 @@
       const a = this.objPropTable(o);
       return a + 1 + this.b(a) * 2;
     }
-    // returns address of size byte for property p, or 0
+    // property entry at size-byte address a: {num, len, data (address of first data byte), next (address of next entry)}
+    propInfo(a) {
+      const sz = this.b(a);
+      if (this.v3) { const len = (sz >> 5) + 1; return { num: sz & 31, len, data: a + 1, next: a + 1 + len }; }
+      if (sz & 0x80) { const len = (this.b(a + 1) & 63) || 64; return { num: sz & 63, len, data: a + 2, next: a + 2 + len }; }
+      const len = (sz & 0x40) ? 2 : 1;
+      return { num: sz & 63, len, data: a + 1, next: a + 1 + len };
+    }
+    // returns the property entry for property p of object o, or null
     findProp(o, p) {
       let a = this.firstPropAddr(o);
       for (;;) {
-        const sz = this.b(a);
-        if (sz === 0) return 0;
-        const num = sz & 31;
-        if (num === p) return a;
-        if (num < p) return 0;
-        a += 1 + (sz >> 5) + 1;
+        if (this.b(a) === 0) return null;
+        const pi = this.propInfo(a);
+        if (pi.num === p) return pi;
+        if (pi.num < p) return null;
+        a = pi.next;
       }
     }
     getProp(o, p) {
-      const a = this.findProp(o, p);
-      if (!a) return this.w(this.objTab + 2 * (p - 1));
-      const len = (this.b(a) >> 5) + 1;
-      if (len === 1) return this.b(a + 1);
-      return this.w(a + 1);
+      const pi = this.findProp(o, p);
+      if (!pi) return this.w(this.objTab + 2 * (p - 1));
+      if (pi.len === 1) return this.b(pi.data);
+      return this.w(pi.data);
     }
     getPropAddr(o, p) {
-      const a = this.findProp(o, p);
-      return a ? a + 1 : 0;
+      const pi = this.findProp(o, p);
+      return pi ? pi.data : 0;
     }
     getPropLen(addr) {
       if (!addr) return 0;
-      return (this.b(addr - 1) >> 5) + 1;
+      if (this.v3) return (this.b(addr - 1) >> 5) + 1;
+      const sz = this.b(addr - 1);
+      if (sz & 0x80) return (sz & 63) || 64;   // second size byte: its low 6 bits are the length
+      return (sz & 0x40) ? 2 : 1;
     }
     getNextProp(o, p) {
       let a;
       if (p === 0) a = this.firstPropAddr(o);
       else {
-        a = this.findProp(o, p);
-        if (!a) throw new Error('get_next_prop: no such property');
-        a += 1 + (this.b(a) >> 5) + 1;
+        const pi = this.findProp(o, p);
+        if (!pi) throw new Error('get_next_prop: no such property');
+        a = pi.next;
       }
-      return this.b(a) & 31;
+      return this.b(a) ? this.propInfo(a).num : 0;
     }
     putProp(o, p, v) {
-      const a = this.findProp(o, p);
-      if (!a) throw new Error('put_prop: no such property ' + p + ' on object ' + o);
-      const len = (this.b(a) >> 5) + 1;
-      if (len === 1) this.sb(a + 1, v);
-      else this.sw(a + 1, v);
+      const pi = this.findProp(o, p);
+      if (!pi) throw new Error('put_prop: no such property ' + p + ' on object ' + o);
+      if (pi.len === 1) this.sb(pi.data, v);
+      else this.sw(pi.data, v);
     }
 
     /* ---------- output ---------- */
@@ -256,17 +312,31 @@
         this.sw(t.table, t.pos);
         return;
       }
+      if (this.window === 1) { this.statusSegs[this.statusSegs.length - 1] += s; return; }
       if (this.outStreams.screen) this.io.print(s);
+    }
+    setWindow(n) {
+      if (n === 1 && this.window !== 1) { this.statusSegs = ['']; }
+      if (n === 0 && this.window === 1) {
+        const segs = this.statusSegs.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        this.statusLine = { room: segs[0] || '', text: segs.slice(1).join('  ') };
+      }
+      this.window = n;
     }
 
     showStatus() {
       const room = this.getVar(16);
-      this.io.status(room, this.objName(room), ZMachine.s16(this.getVar(17)), ZMachine.s16(this.getVar(18)), this.timeMode);
+      if (this.v3) {
+        this.io.status(room, this.objName(room), ZMachine.s16(this.getVar(17)), ZMachine.s16(this.getVar(18)), this.timeMode);
+        return;
+      }
+      const sl = this.statusLine || { room: this.objName(room), text: '' };
+      this.io.status(room, sl.room || this.objName(room), 0, 0, false, sl.text);
     }
 
     /* ---------- random ---------- */
     random(n) {
-      if (n <= 0) { this.rngState = n ? -n : ((Date.now() & 0x7fffffff) || 1); this.rngPredictable = n ? 0 : 0; return 0; }
+      if (n <= 0) { this.rngState = n ? -n : ((Date.now() & 0x7fffffff) || 1); return 0; }
       // xorshift32
       let x = this.rngState | 0;
       x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
@@ -276,25 +346,31 @@
 
     /* ---------- calls ---------- */
     call(routine, args, store) {
-      // store: variable number, or -1 for no store (not used in v3 but kept general)
+      // store: variable number, or -1 for no store
       if (routine === 0) { if (store >= 0) this.setVar(store, 0); return; }
-      let a = routine * 2;
+      let a = routine * this.pk;
       const nlocals = this.b(a++);
-      this.frames.push({ retPC: this.pc, store, locals: this.locals, stackBase: this.frameStackBase });
-      const locals = new Array(nlocals);
-      for (let i = 0; i < nlocals; i++) { locals[i] = this.w(a); a += 2; }
+      this.frames.push({ retPC: this.pc, store, locals: this.locals, stackBase: this.frameStackBase, argc: this.argc });
+      const locals = new Array(nlocals).fill(0);
+      if (this.version <= 4) for (let i = 0; i < nlocals; i++) { locals[i] = this.w(a); a += 2; }
       for (let i = 0; i < args.length && i < nlocals; i++) locals[i] = args[i];
       this.locals = locals;
+      this.argc = args.length;
       this.frameStackBase = this.stack.length;
       this.pc = a;
     }
-    ret(val) {
+    popFrame() {
       const f = this.frames.pop();
       if (!f) throw new Error('return from main');
       this.stack.length = this.frameStackBase;
       this.locals = f.locals;
       this.frameStackBase = f.stackBase;
+      this.argc = f.argc;
       this.pc = f.retPC;
+      return f;
+    }
+    ret(val) {
+      const f = this.popFrame();
       if (f.store >= 0) this.setVar(f.store, val);
     }
 
@@ -306,6 +382,19 @@
         case 2: return this.getVar(this.b(this.pc++));
       }
       return 0;
+    }
+    readOperandsFromTypes(nbytes, ops) {
+      // all the type bytes come first, then the operands
+      const types = [];
+      for (let k = 0; k < nbytes; k++) {
+        const tb = this.b(this.pc++);
+        for (let sh = 6; sh >= 0; sh -= 2) types.push((tb >> sh) & 3);
+      }
+      for (const t of types) {
+        if (t === 3) break;
+        ops.push(this.readOperand(t));
+      }
+      return ops;
     }
     readBranch() {
       const b1 = this.b(this.pc++);
@@ -328,28 +417,30 @@
     store(v) { this.setVar(this.b(this.pc++), v); }
 
     /* ---------- save / restore ---------- */
-    snapshot(extra) {
+    snapshotObj(extra) {
       // dynamic memory only
-      const dyn = Array.from(this.mem.subarray(0, this.staticMem));
-      return JSON.stringify({
-        pc: this.pc, stack: this.stack, frames: this.frames.map(f => ({ retPC: f.retPC, store: f.store, locals: f.locals, stackBase: f.stackBase })),
-        locals: this.locals, frameStackBase: this.frameStackBase, dyn, extra: extra || null,
+      return {
+        pc: this.pc, stack: this.stack.slice(), frames: this.frames.map(f => ({ retPC: f.retPC, store: f.store, locals: f.locals.slice(), stackBase: f.stackBase, argc: f.argc })),
+        locals: this.locals.slice(), argc: this.argc, frameStackBase: this.frameStackBase,
+        dyn: Array.from(this.mem.subarray(0, this.staticMem)), extra: extra || null,
         release: this.w(2), serial: Array.from(this.mem.subarray(0x12, 0x18)),
-      });
+      };
     }
-    restoreSnapshot(json) {
-      const s = JSON.parse(json);
+    restoreObj(s) {
       if (s.release !== this.w(2)) throw new Error('save is for a different release');
       for (let i = 0; i < s.dyn.length; i++) this.mem[i] = s.dyn[i];
-      // keep interpreter flags
-      this.mem[1] = (this.mem[1] & 0x8f) | 0x20;
-      this.pc = s.pc; this.stack = s.stack; this.frames = s.frames; this.locals = s.locals; this.frameStackBase = s.frameStackBase;
+      this.setHeader();   // keep interpreter-owned header fields
+      this.pc = s.pc; this.stack = s.stack.slice(); this.frames = s.frames.map(f => ({ ...f, locals: f.locals.slice() }));
+      this.locals = s.locals.slice(); this.argc = s.argc || 0; this.frameStackBase = s.frameStackBase;
+      this.window = 0;
       return s.extra;
     }
+    snapshot(extra) { return JSON.stringify(this.snapshotObj(extra)); }
+    restoreSnapshot(json) { return this.restoreObj(JSON.parse(json)); }
 
     /* ---------- input ---------- */
-    tokenise(text, parseAddr, textAddr) {
-      const seps = this.separators();
+    tokenise(text, parseAddr, textAddr, dict) {
+      const seps = this.separators(dict);
       const maxWords = this.b(parseAddr);
       const words = [];
       let i = 0;
@@ -362,25 +453,46 @@
       }
       const n = Math.min(words.length, maxWords);
       this.sb(parseAddr + 1, n);
+      const textOffset = this.v3 ? 1 : 2;   // where the text starts inside the text buffer
       for (let k = 0; k < n; k++) {
         const w = words[k];
         const a = parseAddr + 2 + k * 4;
-        this.sw(a, this.lookupDict(w.word));
+        this.sw(a, this.lookupDict(w.word, dict));
         this.sb(a + 2, w.word.length);
-        this.sb(a + 3, w.start + 1);
+        this.sb(a + 3, w.start + textOffset);
       }
     }
+    // text currently in a text buffer (v5 keeps a length byte, v3 a terminator)
+    bufferText(text) {
+      let s = '';
+      if (this.v3) { for (let a = text + 1; this.b(a); a++) s += String.fromCharCode(this.b(a)); }
+      else { const n = this.b(text + 1); for (let i = 0; i < n; i++) s += String.fromCharCode(this.b(text + 2 + i)); }
+      return s;
+    }
 
-    // Called by the UI with the player's line of input.
+    // Called by the UI with the player's line of input (for read_char, its first character is used).
     input(line) {
       if (!this.waiting) return;
-      const { text, parse } = this.waiting;
+      const wt = this.waiting;
       this.waiting = null;
+      if (wt.char) {
+        const code = line.length ? line.charCodeAt(0) : 13;
+        this.setVar(wt.store, code === 10 ? 13 : code);
+        this.run();
+        return;
+      }
+      const { text, parse } = wt;
       const maxLen = this.b(text);
       let s = line.toLowerCase().replace(/[^\x20-\x7e]/g, '').slice(0, maxLen);
-      for (let i = 0; i < s.length; i++) this.sb(text + 1 + i, s.charCodeAt(i));
-      this.sb(text + 1 + s.length, 0);
-      this.tokenise(s, parse, text);
+      if (this.v3) {
+        for (let i = 0; i < s.length; i++) this.sb(text + 1 + i, s.charCodeAt(i));
+        this.sb(text + 1 + s.length, 0);
+      } else {
+        this.sb(text + 1, s.length);
+        for (let i = 0; i < s.length; i++) this.sb(text + 2 + i, s.charCodeAt(i));
+      }
+      if (parse) this.tokenise(s, parse, text);
+      if (wt.store >= 0) this.setVar(wt.store, 13);
       this.run();
     }
 
@@ -400,7 +512,10 @@
       const opbyte = this.b(this.pc++);
       let ops = [];
       let opcode, form;
-      if (opbyte < 0x80) { // long form, 2OP
+      if (opbyte === 0xbe && this.version >= 5) { // extended form
+        form = 'EXT'; opcode = this.b(this.pc++);
+        this.readOperandsFromTypes(1, ops);
+      } else if (opbyte < 0x80) { // long form, 2OP
         form = '2OP'; opcode = opbyte & 0x1f;
         ops.push(this.readOperand(opbyte & 0x40 ? 2 : 1));
         ops.push(this.readOperand(opbyte & 0x20 ? 2 : 1));
@@ -412,18 +527,14 @@
       } else { // variable form
         form = (opbyte & 0x20) ? 'VAR' : '2OP';
         opcode = opbyte & 0x1f;
-        const types = this.b(this.pc++);
-        for (let sh = 6; sh >= 0; sh -= 2) {
-          const t = (types >> sh) & 3;
-          if (t === 3) break;
-          ops.push(this.readOperand(t));
-        }
+        this.readOperandsFromTypes((opbyte === 0xec || opbyte === 0xfa) ? 2 : 1, ops);   // call_vs2 / call_vn2 take up to 8 operands
       }
       switch (form) {
         case '2OP': return this.exec2OP(opcode, ops);
         case '1OP': return this.exec1OP(opcode, ops[0]);
         case '0OP': return this.exec0OP(opcode);
         case 'VAR': return this.execVAR(opcode, ops);
+        case 'EXT': return this.execEXT(opcode, ops);
       }
     }
 
@@ -449,8 +560,8 @@
         case 12: this.clearAttr(a, b); return;
         case 13: this.setVarInd(a, b); return;
         case 14: this.insertObj(a, b); return;
-        case 15: return this.store(this.w((a + 2 * b) & 0xffff));
-        case 16: return this.store(this.b((a + b) & 0xffff));
+        case 15: return this.store(this.w((a + 2 * s16(b)) & 0xffff));
+        case 16: return this.store(this.b((a + s16(b)) & 0xffff));
         case 17: return this.store(this.getProp(a, b));
         case 18: return this.store(this.getPropAddr(a, b));
         case 19: return this.store(this.getNextProp(a, b));
@@ -459,6 +570,13 @@
         case 22: return this.store(Math.imul(s16(a), s16(b)));
         case 23: { if (s16(b) === 0) throw new Error('division by zero'); return this.store(Math.trunc(s16(a) / s16(b))); }
         case 24: { if (s16(b) === 0) throw new Error('division by zero'); return this.store(s16(a) % s16(b)); }
+        case 25: { const store = this.b(this.pc++); return this.call(a, [b], store); }   // call_2s
+        case 26: return this.call(a, [b], -1);                                           // call_2n
+        case 27: return;                                                                 // set_colour
+        case 28: { // throw value, frame
+          while (this.frames.length > b) this.popFrame();
+          return this.ret(a);
+        }
         default: throw new Error('unknown 2OP opcode ' + op);
       }
     }
@@ -474,13 +592,14 @@
         case 5: this.setVarInd(a, s16(this.getVarInd(a)) + 1); return;
         case 6: this.setVarInd(a, s16(this.getVarInd(a)) - 1); return;
         case 7: this.print(this.decodeString(a).text); return;
+        case 8: { const store = this.b(this.pc++); return this.call(a, [], store); }   // call_1s
         case 9: this.removeObj(a); return;
         case 10: this.print(this.objName(a)); return;
         case 11: return this.ret(a);
         case 12: this.pc = this.pc + s16(a) - 2; return;
-        case 13: this.print(this.decodeString(a * 2).text); return;
+        case 13: this.print(this.decodeString(a * this.pk).text); return;
         case 14: return this.store(this.getVarInd(a));
-        case 15: return this.store(~a);
+        case 15: if (this.version >= 5) return this.call(a, [], -1); return this.store(~a);   // call_1n / not
         default: throw new Error('unknown 1OP opcode ' + op);
       }
     }
@@ -492,59 +611,63 @@
         case 2: { const r = this.decodeString(this.pc); this.pc = r.next; this.print(r.text); return; }
         case 3: { const r = this.decodeString(this.pc); this.pc = r.next; this.print(r.text + '\n'); return this.ret(1); }
         case 4: return;
-        case 5: { // save
+        case 5: { // save (v3: branch; v4: store)
+          if (this.version >= 5) throw new Error('illegal 0OP save in v5');
+          if (this.version === 4) { const store = this.b(this.pc++); return this.setVar(store, this.doSave({ store }) ? 1 : 0); }
           const br = this.readBranch();
-          let ok = false;
-          try {
-            const blob = this.snapshot({ br });
-            ok = !!(this.io.saveData && this.io.saveData(blob));
-          } catch (e) { ok = false; }
-          return this.doBranch(br, ok);
+          return this.doBranch(br, this.doSave({ br }));
         }
         case 6: { // restore
+          if (this.version >= 5) throw new Error('illegal 0OP restore in v5');
+          if (this.version === 4) { const store = this.b(this.pc++); const extra = this.doRestore(); if (extra) { this.setVar(extra.store, 2); return; } return this.setVar(store, 0); }
           const br = this.readBranch();
-          let blob = null;
-          try { blob = this.io.loadData ? this.io.loadData() : null; } catch (e) { blob = null; }
-          if (!blob) return this.doBranch(br, false);
-          try {
-            const extra = this.restoreSnapshot(blob);
-            // continue as though the original save had just succeeded
-            if (extra && extra.br) this.doBranch(extra.br, true);
-            return;
-          } catch (e) {
-            return this.doBranch(br, false);
-          }
+          const extra = this.doRestore();
+          if (extra) { if (extra.br) this.doBranch(extra.br, true); return; }   // continue as though the original save had just succeeded
+          return this.doBranch(br, false);
         }
         case 7: { // restart
-          const io = this.io; const story = this.story;
+          const io = this.io;
           this.reset();
           if (io.onRestart) io.onRestart();
           return;
         }
         case 8: return this.ret(this.getVar(0));
-        case 9: this.getVar(0); return;
+        case 9: if (this.version >= 5) return this.store(this.frames.length); this.getVar(0); return;   // catch / pop
         case 10: this.quit = true; return;
         case 11: this.print('\n'); return;
-        case 12: this.showStatus(); return;
+        case 12: if (this.v3) this.showStatus(); return;
         case 13: { // verify
           let sum = 0;
           for (let i = 0x40; i < this.story.length; i++) sum = (sum + this.story[i]) & 0xffff;
           return this.branch(sum === this.w(0x1c));
         }
+        case 15: return this.branch(true);   // piracy
         default: throw new Error('unknown 0OP opcode ' + op);
       }
+    }
+
+    doSave(extra) {
+      try { return !!(this.io.saveData && this.io.saveData(this.snapshot(extra))); } catch (e) { return false; }
+    }
+    // restores the saved game; returns its `extra` record, or null when there is nothing to restore
+    doRestore() {
+      let blob = null;
+      try { blob = this.io.loadData ? this.io.loadData() : null; } catch (e) { blob = null; }
+      if (!blob) return null;
+      try { return this.restoreSnapshot(blob) || {}; } catch (e) { return null; }
     }
 
     execVAR(op, o) {
       const s16 = ZMachine.s16;
       switch (op) {
         case 0: { const store = this.b(this.pc++); return this.call(o[0], o.slice(1), store); }
-        case 1: this.sw((o[0] + 2 * o[1]) & 0xffff, o[2]); return;
-        case 2: this.sb((o[0] + o[1]) & 0xffff, o[2]); return;
+        case 1: this.sw((o[0] + 2 * s16(o[1])) & 0xffff, o[2]); return;
+        case 2: this.sb((o[0] + s16(o[1])) & 0xffff, o[2]); return;
         case 3: this.putProp(o[0], o[1], o[2]); return;
-        case 4: { // sread
+        case 4: { // sread / aread
+          const store = this.version >= 5 ? this.b(this.pc++) : -1;
           this.showStatus();
-          this.waiting = { text: o[0], parse: o[1] };
+          this.waiting = { text: o[0], parse: o[1] || 0, store };
           if (this.io.onRead) this.io.onRead();
           return;
         }
@@ -554,11 +677,12 @@
         case 8: this.stack.push(o[0]); return;
         case 9: this.setVarInd(o[0], this.getVar(0)); return;
         case 10: return; // split_window
-        case 11: return; // set_window
-        case 13: return; // erase_window
+        case 11: this.setWindow(o[0]); return;
+        case 12: { const store = this.b(this.pc++); return this.call(o[0], o.slice(1), store); }   // call_vs2
+        case 13: if (s16(o[0]) < 0 || o[0] === 0) { if (this.io.clear) this.io.clear(); } return;   // erase_window
         case 14: return; // erase_line
-        case 15: return; // set_cursor
-        case 16: return; // get_cursor
+        case 15: if (this.window === 1) this.statusSegs.push(''); return;   // set_cursor: a new piece of the status line
+        case 16: this.sw(o[0], 1); this.sw(o[0] + 2, 1); return;             // get_cursor
         case 17: return; // set_text_style
         case 18: return; // buffer_mode
         case 19: { // output_stream
@@ -571,7 +695,81 @@
         }
         case 20: return; // input_stream
         case 21: if (this.io.sound) this.io.sound(o[0], o[1]); return; // sound_effect
+        case 22: { // read_char
+          const store = this.b(this.pc++);
+          this.showStatus();
+          this.waiting = { char: true, store };
+          if (this.io.onRead) this.io.onRead();
+          return;
+        }
+        case 23: { // scan_table x table len form -> (result) ?(label)
+          const form = o.length > 3 ? o[3] : 0x82;
+          const words = !!(form & 0x80), size = form & 0x7f;
+          let found = 0;
+          for (let i = 0, a = o[1]; i < o[2]; i++, a += size) {
+            const v = words ? this.w(a) : this.b(a);
+            if (v === o[0]) { found = a; break; }
+          }
+          this.store(found);
+          return this.branch(found !== 0);
+        }
+        case 24: return this.store(~o[0]);                                    // not
+        case 25: return this.call(o[0], o.slice(1), -1);                      // call_vn
+        case 26: return this.call(o[0], o.slice(1), -1);                      // call_vn2
+        case 27: { // tokenise text parse dictionary flag
+          this.tokenise(this.bufferText(o[0]), o[1], o[0], o[2] || 0);
+          return;
+        }
+        case 28: { // encode_text zscii-text length from coded-text
+          let s = '';
+          for (let i = 0; i < o[1]; i++) s += String.fromCharCode(this.b(o[0] + o[2] + i));
+          const enc = this.encodeWord(s);
+          for (let i = 0; i < enc.length; i++) this.sw(o[3] + 2 * i, enc[i]);
+          return;
+        }
+        case 29: { // copy_table first second size
+          const first = o[0], second = o[1], size = s16(o[2]);
+          if (second === 0) { for (let i = 0; i < size; i++) this.sb(first + i, 0); return; }
+          const n = Math.abs(size);
+          const tmp = Array.from(this.mem.subarray(first, first + n));
+          for (let i = 0; i < n; i++) this.sb(second + i, tmp[i]);
+          return;
+        }
+        case 30: { // print_table zscii-text width height skip
+          const width = o[1], height = o.length > 2 ? o[2] : 1, skip = o.length > 3 ? o[3] : 0;
+          let a = o[0];
+          for (let r = 0; r < height; r++) {
+            let line = '';
+            for (let c = 0; c < width; c++) line += String.fromCharCode(this.b(a++));
+            this.print(line + (r < height - 1 ? '\n' : ''));
+            a += skip;
+          }
+          return;
+        }
+        case 31: return this.branch(this.argc >= o[0]);                       // check_arg_count
         default: throw new Error('unknown VAR opcode ' + op);
+      }
+    }
+
+    execEXT(op, o) {
+      const s16 = ZMachine.s16;
+      switch (op) {
+        case 0: { const store = this.b(this.pc++); return this.setVar(store, this.doSave({ store }) ? 1 : 0); }   // save -> 1 ok, and 2 when restored
+        case 1: { const store = this.b(this.pc++); const extra = this.doRestore(); if (extra) { this.setVar(extra.store, 2); return; } return this.setVar(store, 0); }
+        case 2: { const n = s16(o[1]); return this.store(n >= 0 ? (o[0] << n) & 0xffff : o[0] >>> -n); }        // log_shift
+        case 3: { const n = s16(o[1]); return this.store(n >= 0 ? (s16(o[0]) << n) & 0xffff : s16(o[0]) >> -n); } // art_shift
+        case 4: return this.store(1);                                                                            // set_font: only font 1
+        case 9: { const store = this.b(this.pc++); this.undo = this.snapshotObj({ store }); return this.setVar(store, 1); }  // save_undo
+        case 10: { // restore_undo
+          const store = this.b(this.pc++);
+          if (!this.undo) return this.setVar(store, 0);
+          const extra = this.restoreObj(this.undo);
+          return this.setVar(extra.store, 2);
+        }
+        case 11: this.print(String.fromCharCode(o[0])); return;   // print_unicode
+        case 12: return this.store(o[0] < 128 ? 3 : 0);           // check_unicode
+        case 13: return;                                          // set_true_colour
+        default: throw new Error('unknown EXT opcode ' + op);
       }
     }
   }

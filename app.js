@@ -8,6 +8,7 @@
     1: { file: 'zork1.z3', title: 'Zork I' },
     2: { file: 'zork2.z3', title: 'Zork II' },
     3: { file: 'zork3.z3', title: 'Zork III' },
+    4: { file: 'zork4.z5', title: 'Dungeon (mainframe Zork)', label: 'DUNGEON' },   // ZDungeon, Ethan Dicks' port of the MIT original
   };
   let GAME = parseInt(localStorage.getItem(GAME_KEY), 10);
   if (!GAMES[GAME]) GAME = 1;
@@ -290,13 +291,14 @@
 
   const io = {
     print,
-    status(room, name, a, b, timeMode) {
+    status(room, name, a, b, timeMode, text) {
       statusRoom.textContent = name;
-      statusScore.textContent = timeMode
-        ? `${a}:${String(b).padStart(2, '0')}`
+      statusScore.textContent = text != null ? text   // v5 games draw their own status line
+        : timeMode ? `${a}:${String(b).padStart(2, '0')}`
         : `Score: ${a}  Turns: ${b}`;
       setRoom(room, name);
     },
+    clear: clearScreen,
     saveData(blob) { try { localStorage.setItem(SAVE_KEY, blob); setTimeout(() => $('btn-restore').disabled = false, 0); return true; } catch (e) { return false; } },
     loadData() { return localStorage.getItem(SAVE_KEY); },
     onRead() { cursor.classList.remove('off'); autosave(); },
@@ -425,7 +427,7 @@
   /* ---- GAME / SAVE / RESTORE / 80-column row ---- */
   const crt = $('crt'), btnSave = $('btn-save'), btnRestore = $('btn-restore'), btnCols = $('btn-cols');
   const btnGame = $('btn-game'), gameMenu = $('game-menu');
-  btnGame.textContent = GAMES[GAME].title.toUpperCase();
+  btnGame.textContent = GAMES[GAME].label || GAMES[GAME].title.toUpperCase();
   gameMenu.querySelectorAll('button[data-game]').forEach((b) => b.classList.toggle('current', +b.dataset.game === GAME));
   btnGame.addEventListener('pointerdown', (e) => { e.preventDefault(); gameMenu.hidden = false; });
   gameMenu.addEventListener('click', (e) => {

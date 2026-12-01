@@ -1,7 +1,7 @@
 {
-  "name": "Zork I, II and III",
+  "name": "Zork I, II, III and mainframe Zork",
   "short_name": "Zork",
-  "description": "Play the Zork trilogy on a green-phosphor CRT with a live map of the Great Underground Empire.",
+  "description": "Play the Zork trilogy and the original mainframe Zork on a green-phosphor CRT with a live map of the Great Underground Empire.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

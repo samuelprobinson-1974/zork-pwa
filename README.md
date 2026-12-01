@@ -1,9 +1,11 @@
-# Zork I, II and III — phone PWA
+# Zork I, II, III and mainframe Zork — phone PWA
 
 A self-contained progressive web app that plays the original Zork trilogy story
-files (`zork1.z3` release 119, `zork2.z3` release 63, `zork3.z3` release 25) on
-a phone screen. The `ZORK I/II/III` button above the keyboard switches game;
-each game keeps its own autosave and saved-game slot.
+files (`zork1.z3` release 119, `zork2.z3` release 63, `zork3.z3` release 25) and
+mainframe Zork (`zork4.z5`: ZDungeon release 13, Ethan Dicks' Inform port of the
+MIT original, from the IF Archive) on a phone screen. The game button above the
+keyboard (`ZORK I` … `DUNGEON`) switches game; each game keeps its own autosave
+and saved-game slot.
 
 * **Top** – the painted "New Zork Map" with a pulsing red locator beacon that
   follows the room you are in. Drag to pan, pinch (or mouse-wheel / double-tap)
@@ -11,10 +13,10 @@ each game keeps its own autosave and saved-game slot.
   `◎` toggle "follow me" (re-centres on the beacon after every move).
   `⇢` toggle beacon travel: off by default (the beacon moves straight to the
   new room); on, it travels along the painted paths between rooms. The painting is the
-  mainframe-Zork map, so it covers all of Zork I but only the parts of Zork II
-  (Volcano, Bank of Zork, well, tea room, crypt…) and Zork III (Royal Puzzle,
-  coal mine, slide) that are drawn on it; elsewhere the beacon hides and the
-  room label says "not on map". Positions and routes live in `rooms<n>.js` and
+  map of mainframe Zork, so it covers that game almost entirely (only the endgame
+  is missing) and all of Zork I, but only the parts of Zork II (Volcano, Bank of
+  Zork, well, tea room, crypt…) and Zork III (Royal Puzzle, coal mine, slide) that
+  are drawn on it; elsewhere the beacon hides and the room label says "not on map". Positions and routes live in `rooms<n>.js` and
   `routes<n>.js` and can be edited with `../tools/editor.html`.
 * **Middle** – a green-phosphor CRT with rounded corners, scanlines, glow and a
   classic Infocom status bar (room / score / moves).
@@ -31,11 +33,11 @@ resumes where you left off. `RESTART` starts over.
 | file | purpose |
 |---|---|
 | `index.html`, `app.css`, `app.js` | the UI |
-| `zmachine.js` | a from-scratch Z-machine (version 3) interpreter |
-| `rooms1.js` … `rooms3.js` | room object number → map pixel position, per game |
-| `routes1.js` … `routes3.js` | beacon travel paths between adjacent rooms, per game |
+| `zmachine.js` | a from-scratch Z-machine interpreter (versions 3, 4, 5 and 8; v5 covers Inform-compiled games such as ZDungeon, including undo) |
+| `rooms1.js` … `rooms4.js` | room object number → map pixel position, per game |
+| `routes1.js` … `routes4.js` | beacon travel paths between adjacent rooms, per game |
 | `map.jpg` | web-sized copy of "New Zork Map.jpg" (2400 px wide) |
-| `zork1.z3`, `zork2.z3`, `zork3.z3` | the story files |
+| `zork1.z3`, `zork2.z3`, `zork3.z3`, `zork4.z5` | the story files (`zork4.z5` is ZDungeon, mainframe Zork) |
 | `manifest.webmanifest`, `sw.js`, `icons/` | PWA install + offline cache |
 
 ## Running it
