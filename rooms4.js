@@ -25,26 +25,26 @@ window.ZORK_ROOMS[4] = {
     110: [1551, 1770],  // The Troll Room
     113: [1309, 2124],  // Studio
     114: [1022, 2033],  // Gallery
-    116: [1843, 1832],  // Maze
-    117: [1961, 1850],  // Maze
-    118: [1936, 1946],  // Maze
-    119: [2046, 1961],  // Maze
-    120: [2050, 1889],  // Dead End
-    121: [2057, 2075],  // Maze
-    127: [2140, 2095],  // Dead End
-    128: [1867, 2080],  // Maze
-    129: [1710, 2057],  // Maze
-    130: [1750, 2164],  // Maze
-    131: [1800, 2205],  // Dead End
-    132: [1553, 2100],  // Maze
-    133: [1597, 1987],  // Maze
-    134: [1539, 2182],  // Maze
+    116: [1850, 1822],  // Maze (painted "Maze 1")
+    117: [1940, 1945],  // Maze (painted "Maze 3")
+    118: [2050, 1955],  // Maze (painted "Maze 4")
+    119: [1960, 1847],  // Maze (painted "Maze 2")
+    120: [2052, 1887],  // Dead End (painted "Dead End by Maze 2 (one-way in)")
+    121: [2060, 2065],  // Maze (painted "Maze 5")
+    127: [2135, 2050],  // Dead End (painted "Dead End east of Maze 5")
+    128: [1870, 2080],  // Maze (painted "Maze 6")
+    129: [2225, 1985],  // Maze (painted "Maze 12")
+    130: [2307, 1997],  // Maze (painted "Maze 13")
+    131: [2229, 1925],  // Dead End (painted "Dead End by Maze 13")
+    132: [1712, 2060],  // Maze (painted "Maze 7")
+    133: [1595, 1985],  // Maze (painted "Maze 10")
+    134: [1540, 2182],  // Maze (painted "Maze 11")
     135: [3600, 330],  // Grating Room
-    137: [2229, 1982],  // Maze
-    138: [2229, 1925],  // Dead End
-    139: [2314, 1996],  // Maze
-    140: [2343, 1936],  // Maze
-    141: [2421, 1964],  // Maze
+    137: [1752, 2160],  // Maze (painted "Maze 8")
+    138: [1800, 2205],  // Dead End (painted "Dead End by Maze 8")
+    139: [1555, 2095],  // Maze (painted "Maze 9")
+    140: [2335, 1930],  // Maze (painted "Maze 14")
+    141: [2420, 1962],  // Maze (painted "Maze 15")
     142: [2381, 1810],  // Cyclops Room
     144: [2270, 1740],  // Strange Passage
     145: [2519, 1711],  // Treasure Room
