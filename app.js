@@ -86,7 +86,8 @@
   }
   /* ---- beacon travel: follow the hand-drawn path between rooms ---- */
   const ROUTES = (window.ZORK_ROUTES || {})[GAME] || {};
-  const MAGIC = new Set((window.ZORK_MAGIC || {})[GAME] || []);   // "a-b" keys of magical connections: the beacon fades across them
+  const KINDS = (window.ZORK_KINDS || {})[GAME] || {};   // "a-b" -> magic | blocked | oneway> | oneway< (see routes4.js)
+  const MAGIC = new Set(Object.keys(KINDS).filter((k) => KINDS[k] === 'magic'));   // the beacon fades across these
   const TRAVEL_SPEED = 150;   // map-image pixels per second (image is 2400 px wide)
   const TRAVEL_MIN = 0.8, TRAVEL_MAX = 5;   // seconds
   const JUMP_SRC_PX = 1100;   // further than this with no drawn route = magic movement: fade and reappear
