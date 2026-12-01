@@ -132,7 +132,9 @@ window.ZORK_ROOMS[4] = {
     304: [3708, 1179],  // Rocky Ledge (from Zork I obj 21)
     305: [3675, 1033],  // Canyon View (from Zork I obj 22)
     306: [415, 770],  // Volcano Bottom (from Zork II obj 176)
+    313: [420, 520],  // Volcano Core (balloon only; Zork II obj 34)
     314: [440, 400],  // Volcano near small ledge (from Zork II obj 113)
+    315: [455, 320],  // Volcano near viewing ledge (balloon only; Zork II obj 86)
     316: [455, 210],  // Volcano near wide ledge (from Zork II obj 177)
     317: [245, 395],  // Narrow Ledge (from Zork II obj 13)
     320: [680, 440],  // Library (from Zork II obj 136)
@@ -152,8 +154,10 @@ window.ZORK_ROOMS[4] = {
     367: [730, 2090],  // Bank Entrance (from Zork II obj 92)
     368: [395, 2120],  // West Teller's Room (from Zork II obj 152)
     369: [845, 1890],  // East Teller's Room (from Zork II obj 243)
-    370: [710, 1990],  // Viewing Room (east)
-    371: [560, 2045],  // Viewing Room (west)
+    372: [135, 1825],  // Small Room (the bare room beyond the Bank's curtain of light; Zork II obj 64)
+    373: [245, 1750],  // Vault (Zork II obj 2)
+    370: [560, 2045],  // Viewing Room (west, off the West Teller's Room)
+    371: [710, 1990],  // Viewing Room (east, off the East Teller's Room)
     375: [430, 1830],  // Safety Depository (from Zork II obj 200)
     382: [590, 1985],  // Chairman's Office (from Zork II obj 49)
     384: [2580, 1835],  // Small Square Room
@@ -167,7 +171,6 @@ window.ZORK_ROOMS[4] = {
     414: [520, 1165],  // Slide 3
     415: [610, 1140],  // Slide Ledge
     416: [700, 1245],  // Sooty Room
-    460: [135, 1825],  // Small Room (from Zork II obj 64)
     462: [3120, 1340],  // Tomb of the Unknown Implementer
     469: [2746, 1300],  // Crypt (from Zork II obj 125)
   },
